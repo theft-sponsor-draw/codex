@@ -1,4 +1,4 @@
-#!/bin/env bash
+#!/usr/bin/env bash
 
 # | Component                     | What it does                                                                                                  |
 # | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -11,39 +11,84 @@
 # To list release tags, newest first:
 # git tag --sort=-version:refname
 
+# Run: bash /path/to/codex/codex-rs/INSTALL.sh
+# For native x86_64 GNU/Linux, with stable Rust, Python 3, curl, git,
+# a C/C++ compiler, pkg-config, autoconf, bison, gettext, make, and development
+# headers for glib-2.0, ncurses and libclang 19+ installed.
+# Set LIBCLANG_PATH if needed, e.g. /usr/lib/llvm-19/lib.
+# V8 needs substantial build time and disk space. Its build may download tools,
+# including Chromium's Rust toolchain. GN, NINJA and a compatible CLANG_BASE_PATH
+# can point it at local tools. Cargo dependencies and zsh source need downloading.
+
 (
     set -euo pipefail
+    cd "$(dirname "${BASH_SOURCE[0]}")"
 
-    v8_version=150.4.0
-    v8_target=x86_64-unknown-linux-gnu
-    v8_variant="ptrcomp_sandbox_release_${v8_target}"
-    v8_dir="$HOME/.cache/codex-v8/$v8_version/$v8_target"
-    v8_url="https://github.com/openai/codex/releases/download/rusty-v8-v${v8_version}"
+    source_dir="$PWD"
+    target=x86_64-unknown-linux-gnu
+    build_dir="$source_dir/target/source-install"
+    package_dir="$HOME/.local/lib/codex-source"
+    cargo_bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin"
+    version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
 
-    v8_archive="librusty_v8_${v8_variant}.a.gz"
-    v8_binding="src_binding_${v8_variant}.rs"
-    v8_checksums="rusty_v8_${v8_variant}.sha256"
+    # Compile V8 and generate its bindings instead of using release artifacts.
+    export V8_FROM_SOURCE=1
+    unset RUSTY_V8_ARCHIVE RUSTY_V8_SRC_BINDING_PATH
+    export CARGO_PROFILE_RELEASE_STRIP=symbols
+    export CARGO_PROFILE_RELEASE_DEBUG=false
 
-    mkdir -p "$v8_dir"
+    cargo +stable build --locked --release --target "$target" \
+        --target-dir "$build_dir" \
+        --bin codex --bin codex-code-mode-host --bin bwrap
 
-    # Download the library, matching bindings, and checksums.
-    for file in "$v8_archive" "$v8_binding" "$v8_checksums"; do
-        curl --fail --location --retry 3 \
-            "$v8_url/$file" -o "$v8_dir/$file"
-    done
+    # Same ripgrep version as scripts/codex_package/rg, compiled locally.
+    cargo +stable install --locked --version '=15.2.0' \
+        --target "$target" --target-dir "$build_dir" \
+        --root "$build_dir/tools" ripgrep
 
-    # Stop if either artifact fails verification.
+    # This revision accepts our EXEC_WRAPPER patch; an ordinary zsh does not.
+    # Use a fresh source directory so rerunning does not apply the patch twice.
+    zsh_dir="$(mktemp -d "$build_dir/zsh.XXXXXX")"
+    git clone https://git.code.sf.net/p/zsh/code "$zsh_dir"
     (
-        cd "$v8_dir"
-        sha256sum --check "$v8_checksums"
+        cd "$zsh_dir"
+        git checkout 77045ef899e53b9598bebc5a41db93a548a40ca6
+        git apply "$source_dir/shell-escalation/patches/zsh-exec-wrapper.patch"
+        ./Util/preconfig
+        ./configure
+        make -j"$(nproc)"
     )
 
-    unset V8_FROM_SOURCE
-    export RUSTY_V8_ARCHIVE="$v8_dir/$v8_archive"
-    export RUSTY_V8_SRC_BINDING_PATH="$v8_dir/$v8_binding"
+    # The daemon needs a complete package, not just executables in ~/.cargo/bin.
+    mkdir -p "$package_dir/bin" "$package_dir/codex-path" \
+        "$package_dir/codex-resources/zsh/bin" "$cargo_bin_dir"
+    install -m 755 "$build_dir/$target/release/codex" "$package_dir/bin/codex"
+    install -m 755 "$build_dir/$target/release/codex-code-mode-host" \
+        "$package_dir/bin/codex-code-mode-host"
+    install -m 755 "$build_dir/$target/release/bwrap" "$package_dir/codex-resources/bwrap"
+    install -m 755 "$build_dir/tools/bin/rg" "$package_dir/codex-path/rg"
+    install -m 755 "$zsh_dir/Src/zsh" "$package_dir/codex-resources/zsh/bin/zsh"
 
-    cargo +1.95.0 install --locked \
-        --target "$v8_target" \
-        --path code-mode-host \
-        --bin codex-code-mode-host
+    cat > "$package_dir/codex-package.json" <<EOF
+{
+  "layoutVersion": 1,
+  "version": "$version",
+  "target": "$target",
+  "variant": "codex",
+  "entrypoint": "bin/codex",
+  "resourcesDir": "codex-resources",
+  "pathDir": "codex-path"
+}
+EOF
+
+    ln -sfn "$package_dir/bin/codex" "$cargo_bin_dir/codex"
+
+    # First start installs a missing daemon package; an existing package is reused.
+    "$package_dir/bin/codex" app-server daemon start
+    # Copy and pin this build, replacing any older package. Asks for confirmation
+    # and restarts the daemon; active work may be interrupted.
+    "$package_dir/bin/codex" app-server daemon update --from-cli
+
+    # Keep $cargo_bin_dir on PATH and retain $package_dir. Rerun to rebuild;
+    # plain `codex app-server daemon update` switches to production releases.
 )
