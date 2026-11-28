@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 
+# =============================================================================
+# INSTALL ONLY CODEX (without running this script or setting up the daemon)
+# From codex-rs/ (the directory containing this script), run:
+#   cargo install --locked --path cli --bin codex
+# Then launch it with:
+#   codex --no-daemon
+# =============================================================================
+
 # | Component                     | What it does                                                                                                  |
 # | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
 # | **V8**                        | The C++ JavaScript engine developed for Chromium: parsing, execution, garbage collection and JIT compilation. |
@@ -12,75 +20,43 @@
 # git tag --sort=-version:refname
 
 # Run: bash /path/to/codex/codex-rs/INSTALL.sh
-# For native x86_64 GNU/Linux, with stable Rust, Python 3, curl, git,
-# a C/C++ compiler, pkg-config, autoconf, bison, gettext, make, and development
-# headers for glib-2.0, ncurses and libclang 19+ installed.
-# Set LIBCLANG_PATH if needed, e.g. /usr/lib/llvm-19/lib.
-# V8 needs substantial build time and disk space. Its build may download tools,
-# including Chromium's Rust toolchain. GN, NINJA and a compatible CLANG_BASE_PATH
-# can point it at local tools. Cargo dependencies and zsh source need downloading.
+# For native x86_64 GNU/Linux, with stable Rust, Python 3.11+, ripgrep, git,
+# a C/C++ compiler, pkg-config, strip, and glib-2.0 development headers installed.
+# Uses matching prebuilt V8 artifacts by default. Set V8_FROM_SOURCE=1 to build
+# V8 locally instead; that requires additional build tools, time and disk space.
 
 (
     set -euo pipefail
     cd "$(dirname "${BASH_SOURCE[0]}")"
 
     source_dir="$PWD"
-    target=x86_64-unknown-linux-gnu
-    build_dir="$source_dir/target/source-install"
     package_dir="$HOME/.local/lib/codex-source"
     cargo_bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin"
-    version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+    rg_bin="$(command -v rg)" || {
+        echo "Install ripgrep (rg) and ensure it is on PATH before running this script." >&2
+        exit 1
+    }
 
-    # Compile V8 and generate its bindings instead of using release artifacts.
-    export V8_FROM_SOURCE=1
-    unset RUSTY_V8_ARCHIVE RUSTY_V8_SRC_BINDING_PATH
-    export CARGO_PROFILE_RELEASE_STRIP=symbols
+    export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}"
+    export CODEX_REPO_ROOT="$source_dir/.."
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$source_dir/target/source-install}"
     export CARGO_PROFILE_RELEASE_DEBUG=false
 
-    cargo +stable build --locked --release --target "$target" \
-        --target-dir "$build_dir" \
-        --bin codex --bin codex-code-mode-host --bin bwrap
+    # Stage separately so rg can come from the existing installation.
+    mkdir -p "${package_dir%/*}"
+    staging_dir="$(mktemp -d "$package_dir.XXXXXX")"
+    trap 'rm -rf "$staging_dir"' EXIT
 
-    # Same ripgrep version as scripts/codex_package/rg, compiled locally.
-    cargo +stable install --locked --version '=15.2.0' \
-        --target "$target" --target-dir "$build_dir" \
-        --root "$build_dir/tools" ripgrep
+    # Keep the binaries and package metadata in sync with this checkout.
+    python3 "$source_dir/../scripts/build_codex_package.py" \
+        --target x86_64-unknown-linux-gnu \
+        --cargo-profile release \
+        --package-dir "$staging_dir" \
+        --rg-bin "$rg_bin"
 
-    # This revision accepts our EXEC_WRAPPER patch; an ordinary zsh does not.
-    # Use a fresh source directory so rerunning does not apply the patch twice.
-    zsh_dir="$(mktemp -d "$build_dir/zsh.XXXXXX")"
-    git clone https://git.code.sf.net/p/zsh/code "$zsh_dir"
-    (
-        cd "$zsh_dir"
-        git checkout 77045ef899e53b9598bebc5a41db93a548a40ca6
-        git apply "$source_dir/shell-escalation/patches/zsh-exec-wrapper.patch"
-        ./Util/preconfig
-        ./configure
-        make -j"$(nproc)"
-    )
-
-    # The daemon needs a complete package, not just executables in ~/.cargo/bin.
-    mkdir -p "$package_dir/bin" "$package_dir/codex-path" \
-        "$package_dir/codex-resources/zsh/bin" "$cargo_bin_dir"
-    install -m 755 "$build_dir/$target/release/codex" "$package_dir/bin/codex"
-    install -m 755 "$build_dir/$target/release/codex-code-mode-host" \
-        "$package_dir/bin/codex-code-mode-host"
-    install -m 755 "$build_dir/$target/release/bwrap" "$package_dir/codex-resources/bwrap"
-    install -m 755 "$build_dir/tools/bin/rg" "$package_dir/codex-path/rg"
-    install -m 755 "$zsh_dir/Src/zsh" "$package_dir/codex-resources/zsh/bin/zsh"
-
-    cat > "$package_dir/codex-package.json" <<EOF
-{
-  "layoutVersion": 1,
-  "version": "$version",
-  "target": "$target",
-  "variant": "codex",
-  "entrypoint": "bin/codex",
-  "resourcesDir": "codex-resources",
-  "pathDir": "codex-path"
-}
-EOF
-
+    rm -rf "$package_dir"
+    mv "$staging_dir" "$package_dir"
+    mkdir -p "$cargo_bin_dir"
     ln -sfn "$package_dir/bin/codex" "$cargo_bin_dir/codex"
 
     # First start installs a missing daemon package; an existing package is reused.
