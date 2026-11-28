@@ -17,7 +17,7 @@
 //! - Permissions profile
 //! - Approval mode
 //! - Context usage (remaining %, used %, window size)
-//! - Usage limits (primary, secondary)
+//! - Usage limits and pace
 //! - Session info (thread title, thread ID, tokens used)
 //! - Application version
 
@@ -113,6 +113,14 @@ pub(crate) enum StatusLineItem {
 
     /// Remaining usage on the secondary rate limit.
     WeeklyLimit,
+
+    /// Remaining usage and pace for the five-hour rate limit.
+    #[strum(to_string = "five-hour-limit-and-pace", serialize = "five-hour-pace")]
+    FiveHourLimitAndPace,
+
+    /// Remaining usage and pace for the weekly rate limit.
+    #[strum(to_string = "weekly-limit-and-pace", serialize = "weekly-pace")]
+    WeeklyLimitAndPace,
 
     /// Codex application version.
     CodexVersion,
@@ -211,6 +219,9 @@ impl StatusLineItem {
             StatusLineItem::WeeklyLimit => {
                 "Remaining usage on the secondary usage limit (omitted when unavailable)"
             }
+            StatusLineItem::FiveHourLimitAndPace | StatusLineItem::WeeklyLimitAndPace => {
+                "Remaining usage and pace relative to elapsed time"
+            }
             StatusLineItem::CodexVersion => "Codex application version",
             StatusLineItem::ContextWindowSize => {
                 "Total context window size in tokens (omitted when unknown)"
@@ -261,6 +272,8 @@ impl StatusLineItem {
             StatusLineItem::ContextUsed => StatusSurfacePreviewItem::ContextUsed,
             StatusLineItem::FiveHourLimit => StatusSurfacePreviewItem::FiveHourLimit,
             StatusLineItem::WeeklyLimit => StatusSurfacePreviewItem::WeeklyLimit,
+            StatusLineItem::FiveHourLimitAndPace => StatusSurfacePreviewItem::FiveHourLimitAndPace,
+            StatusLineItem::WeeklyLimitAndPace => StatusSurfacePreviewItem::WeeklyLimitAndPace,
             StatusLineItem::CodexVersion => StatusSurfacePreviewItem::CodexVersion,
             StatusLineItem::ContextWindowSize => StatusSurfacePreviewItem::ContextWindowSize,
             StatusLineItem::UsedTokens => StatusSurfacePreviewItem::UsedTokens,

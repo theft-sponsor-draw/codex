@@ -52,8 +52,7 @@ impl From<&RateLimitWindowDisplay> for RateLimitWindow {
 impl From<&ChatWidget> for Account {
     fn from(chat: &ChatWidget) -> Self {
         let codex = chat
-            .rate_limit_snapshots_by_limit_id
-            .get("codex")
+            .codex_rate_limit_snapshot()
             .filter(|sample| sample.primary.is_some() || sample.secondary.is_some());
         Self {
             rate_limits: codex

@@ -1,6 +1,7 @@
 use super::*;
 use crate::bottom_pane::preview_line_for_title_items;
 use crate::chatwidget::ThreadUsageOutcome;
+use crate::terminal_palette::rgb_color;
 use codex_app_server_protocol::ThreadUsage;
 use pretty_assertions::assert_eq;
 
@@ -287,6 +288,76 @@ async fn status_surface_preview_lines_rate_limits_snapshot() {
     );
 
     assert_chatwidget_snapshot!("status_surface_previews_rate_limits", snapshot);
+}
+
+#[tokio::test]
+async fn status_line_rate_limit_pace_uses_matching_windows() {
+    let (mut chat, _rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+    chat.local_settings.tui.status_line = Some(vec![
+        "five-hour-limit-and-pace".into(),
+        "weekly-limit-and-pace".into(),
+    ]);
+    chat.local_settings.tui.status_line_use_colors = true;
+    let now = chrono::Utc::now().timestamp();
+    let mut snapshot = RateLimitSnapshot {
+        limit_id: None,
+        limit_name: None,
+        normal_model_slug: None,
+        primary: Some(RateLimitWindow {
+            used_percent: 60,
+            window_duration_mins: Some(7 * 24 * 60),
+            resets_at: Some(now + 7 * 12 * 60 * 60),
+        }),
+        secondary: Some(RateLimitWindow {
+            used_percent: 23,
+            window_duration_mins: Some(5 * 60),
+            resets_at: Some(now + 12_825),
+        }),
+        credits: None,
+        individual_limit: None,
+        plan_type: None,
+        spend_control_reached: None,
+        rate_limit_reached_type: None,
+    };
+    let items = [
+        StatusLineItem::FiveHourLimitAndPace,
+        StatusLineItem::WeeklyLimitAndPace,
+    ];
+    crate::terminal_palette::with_test_default_colors(
+        crate::terminal_probe::DefaultColors {
+            fg: (220, 220, 220),
+            bg: (20, 20, 20),
+        },
+        || {
+            let amber = Some(rgb_color((245, 158, 11)));
+            for expected in [
+                "5h 77% left(0.80×) · weekly 40% left(1.20×)",
+                "5h 77% left · weekly 40% left(1.20×)",
+            ] {
+                chat.on_rate_limit_snapshot(Some(snapshot.clone()));
+                let preview = chat.status_surface_preview_data();
+                let status = chat.status_line_content().unwrap().as_native().unwrap();
+                assert_eq!(status.line.to_string(), expected);
+                assert_ne!(status.line.spans[0].style.fg, amber);
+                assert_eq!(status.line.spans[2].style.fg, amber);
+                assert_eq!(
+                    preview
+                        .status_line_for_items(items, /*use_theme_colors*/ true)
+                        .unwrap()
+                        .line,
+                    status.line
+                );
+                let uncolored = preview
+                    .status_line_for_items(items, /*use_theme_colors*/ false)
+                    .unwrap();
+                assert_eq!(
+                    uncolored.line.spans[2].style,
+                    crate::style::secondary_text_style()
+                );
+                snapshot.secondary.as_mut().unwrap().resets_at = None;
+            }
+        },
+    );
 }
 
 #[tokio::test]
