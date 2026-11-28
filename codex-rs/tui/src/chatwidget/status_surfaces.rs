@@ -4,9 +4,12 @@
 //! behavior easier to review without paging through the rest of `chatwidget.rs`.
 
 use super::*;
+use crate::bottom_pane::StatusLineValue;
 use crate::bottom_pane::status_line_from_segments;
 use crate::branch_summary;
 use crate::chatwidget::limit_label_for_window;
+use crate::chatwidget::rate_limits::FIVE_HOUR_LIMIT_LABEL;
+use crate::chatwidget::rate_limits::WEEKLY_LIMIT_LABEL;
 use crate::chatwidget::rate_limits::get_limits_duration;
 use crate::model_catalog::LUNA_RESERVE_MODEL;
 use crate::session_state::ConfirmedPermissions;
@@ -191,7 +194,7 @@ impl ChatWidget {
 
         let mut segments = Vec::new();
         for item in &selections.status_line_items {
-            if let Some(value) = self.status_line_value_for_item(*item) {
+            if let Some(value) = self.resolve_status_line_value(*item) {
                 segments.push((*item, value));
             }
         }
@@ -735,7 +738,11 @@ impl ChatWidget {
     /// this to keep partially available status lines readable while waiting for session, token, or
     /// git metadata.
     pub(super) fn status_line_value_for_item(&mut self, item: StatusLineItem) -> Option<String> {
-        match item {
+        self.resolve_status_line_value(item).map(|value| value.text)
+    }
+
+    fn resolve_status_line_value(&mut self, item: StatusLineItem) -> Option<StatusLineValue> {
+        let text = match item {
             StatusLineItem::ModelName => Some(self.status_model_display_name().to_string()),
             StatusLineItem::ModelWithReasoning => {
                 let service_tier = self.processing_tier_display_name().map(str::to_lowercase);
@@ -796,21 +803,19 @@ impl ChatWidget {
             StatusLineItem::ContextUsed => self
                 .status_line_context_used_percent()
                 .map(|used| format!("Context {used}% used")),
-            StatusLineItem::FiveHourLimit => {
-                let (window, is_secondary) = self
-                    .rate_limit_snapshots_by_limit_id
-                    .get("codex")
-                    .and_then(five_hour_status_window)?;
-                let label = limit_label_for_window(window.window_minutes, is_secondary);
-                self.status_line_limit_display(Some(window), &label)
+            StatusLineItem::FiveHourLimit => self
+                .codex_rate_limit_snapshot()
+                .and_then(five_hour_status_window)
+                .map(status_line_limit_display),
+            StatusLineItem::WeeklyLimit => self
+                .codex_rate_limit_snapshot()
+                .and_then(weekly_status_window)
+                .map(status_line_limit_display),
+            StatusLineItem::FiveHourLimitAndPace => {
+                return self.status_line_limit_and_pace(FIVE_HOUR_LIMIT_LABEL);
             }
-            StatusLineItem::WeeklyLimit => {
-                let (window, is_secondary) = self
-                    .rate_limit_snapshots_by_limit_id
-                    .get("codex")
-                    .and_then(weekly_status_window)?;
-                let label = limit_label_for_window(window.window_minutes, is_secondary);
-                self.status_line_limit_display(Some(window), &label)
+            StatusLineItem::WeeklyLimitAndPace => {
+                return self.status_line_limit_and_pace(WEEKLY_LIMIT_LABEL);
             }
             StatusLineItem::CodexVersion => Some(CODEX_CLI_VERSION.to_string()),
             StatusLineItem::ContextWindowSize => self
@@ -856,7 +861,8 @@ impl ChatWidget {
             }
             StatusLineItem::WorkspaceHeadline => self.status_line_workspace_headline.clone(),
             StatusLineItem::TaskProgress => self.terminal_title_task_progress(),
-        }
+        }?;
+        Some(text.into())
     }
 
     pub(super) fn status_line_pull_request_url(&self) -> Option<&str> {
@@ -866,16 +872,28 @@ impl ChatWidget {
             .map(|pull_request| pull_request.url.as_str())
     }
 
+    fn status_line_limit_and_pace(&self, label: &str) -> Option<StatusLineValue> {
+        let snapshot = self.codex_rate_limit_snapshot()?;
+        let (window, is_secondary) = find_codex_window(snapshot, label)?;
+        let limit = status_line_limit_display((window, is_secondary));
+        let pace = window.usage_pace_at(chrono::Utc::now().timestamp());
+        Some(StatusLineValue::limit_and_pace(limit, pace))
+    }
+
     pub(super) fn status_surface_preview_value_for_item(
         &mut self,
         item: StatusSurfacePreviewItem,
-    ) -> Option<String> {
+    ) -> Option<StatusLineValue> {
         let status_line_item = match item {
-            StatusSurfacePreviewItem::AppName => return Some("codex".to_string()),
-            StatusSurfacePreviewItem::ProjectName => return self.terminal_title_project_name(),
+            StatusSurfacePreviewItem::AppName => return Some("codex".into()),
+            StatusSurfacePreviewItem::ProjectName => {
+                return self.terminal_title_project_name().map(Into::into);
+            }
             StatusSurfacePreviewItem::ProjectRoot => StatusLineItem::ProjectRoot,
-            StatusSurfacePreviewItem::Status => return Some(self.run_state_status_text()),
-            StatusSurfacePreviewItem::TaskProgress => return self.terminal_title_task_progress(),
+            StatusSurfacePreviewItem::Status => return Some(self.run_state_status_text().into()),
+            StatusSurfacePreviewItem::TaskProgress => {
+                return self.terminal_title_task_progress().map(Into::into);
+            }
             StatusSurfacePreviewItem::CurrentDir => StatusLineItem::CurrentDir,
             StatusSurfacePreviewItem::Hostname => StatusLineItem::Hostname,
             StatusSurfacePreviewItem::ThreadName => StatusLineItem::ThreadName,
@@ -889,6 +907,8 @@ impl ChatWidget {
             StatusSurfacePreviewItem::ContextUsed => StatusLineItem::ContextUsed,
             StatusSurfacePreviewItem::FiveHourLimit => StatusLineItem::FiveHourLimit,
             StatusSurfacePreviewItem::WeeklyLimit => StatusLineItem::WeeklyLimit,
+            StatusSurfacePreviewItem::FiveHourLimitAndPace => StatusLineItem::FiveHourLimitAndPace,
+            StatusSurfacePreviewItem::WeeklyLimitAndPace => StatusLineItem::WeeklyLimitAndPace,
             StatusSurfacePreviewItem::CodexVersion => StatusLineItem::CodexVersion,
             StatusSurfacePreviewItem::ContextWindowSize => StatusLineItem::ContextWindowSize,
             StatusSurfacePreviewItem::UsedTokens => StatusLineItem::UsedTokens,
@@ -907,7 +927,7 @@ impl ChatWidget {
             StatusSurfacePreviewItem::Profile => StatusLineItem::Profile,
             StatusSurfacePreviewItem::Provider => StatusLineItem::Provider,
         };
-        self.status_line_value_for_item(status_line_item)
+        self.resolve_status_line_value(status_line_item)
     }
     /// Resolves one configured terminal-title item into a displayable segment.
     ///
@@ -1163,19 +1183,31 @@ impl ChatWidget {
     }
 }
 
+fn status_line_limit_display((window, is_secondary): (&RateLimitWindowDisplay, bool)) -> String {
+    let label = limit_label_for_window(window.window_minutes, is_secondary);
+    let remaining = (100.0 - window.used_percent).clamp(0.0, 100.0);
+    format!("{label} {remaining:.0}% left")
+}
+
 fn five_hour_status_window(
     snapshot: &RateLimitSnapshotDisplay,
 ) -> Option<(&RateLimitWindowDisplay, bool)> {
-    find_primary_codex_window(snapshot, "5h")
-        .or_else(|| secondary_window_with_label_when_weekly_is_available(snapshot, "5h"))
-        .or_else(|| non_weekly_primary_window(snapshot))
-        .or_else(|| non_weekly_secondary_window_when_primary_is_weekly(snapshot))
+    let primary = snapshot.primary.as_ref()?;
+    if matches_window_label(primary, WEEKLY_LIMIT_LABEL) {
+        snapshot
+            .secondary
+            .as_ref()
+            .filter(|window| !matches_window_label(window, WEEKLY_LIMIT_LABEL))
+            .map(|window| (window, true))
+    } else {
+        Some((primary, false))
+    }
 }
 
 fn weekly_status_window(
     snapshot: &RateLimitSnapshotDisplay,
 ) -> Option<(&RateLimitWindowDisplay, bool)> {
-    find_codex_window(snapshot, "weekly")
+    find_codex_window(snapshot, WEEKLY_LIMIT_LABEL)
         .or_else(|| snapshot.secondary.as_ref().map(|window| (window, true)))
 }
 
@@ -1196,59 +1228,6 @@ fn find_codex_window<'a>(
     }
 
     None
-}
-
-fn find_primary_codex_window<'a>(
-    snapshot: &'a RateLimitSnapshotDisplay,
-    label: &str,
-) -> Option<(&'a RateLimitWindowDisplay, bool)> {
-    let primary = snapshot.primary.as_ref()?;
-    if matches_window_label(primary, label) {
-        Some((primary, false))
-    } else {
-        None
-    }
-}
-
-fn secondary_window_with_label_when_weekly_is_available<'a>(
-    snapshot: &'a RateLimitSnapshotDisplay,
-    label: &str,
-) -> Option<(&'a RateLimitWindowDisplay, bool)> {
-    find_codex_window(snapshot, "weekly")?;
-
-    let secondary = snapshot.secondary.as_ref()?;
-    if matches_window_label(secondary, label) {
-        Some((secondary, true))
-    } else {
-        None
-    }
-}
-
-fn non_weekly_primary_window(
-    snapshot: &RateLimitSnapshotDisplay,
-) -> Option<(&RateLimitWindowDisplay, bool)> {
-    let primary = snapshot.primary.as_ref()?;
-    if matches_window_label(primary, "weekly") {
-        None
-    } else {
-        Some((primary, false))
-    }
-}
-
-fn non_weekly_secondary_window_when_primary_is_weekly(
-    snapshot: &RateLimitSnapshotDisplay,
-) -> Option<(&RateLimitWindowDisplay, bool)> {
-    let primary = snapshot.primary.as_ref()?;
-    if !matches_window_label(primary, "weekly") {
-        return None;
-    }
-
-    let secondary = snapshot.secondary.as_ref()?;
-    if matches_window_label(secondary, "weekly") {
-        None
-    } else {
-        Some((secondary, true))
-    }
 }
 
 fn matches_window_label(window: &RateLimitWindowDisplay, label: &str) -> bool {

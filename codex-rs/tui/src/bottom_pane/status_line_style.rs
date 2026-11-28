@@ -12,12 +12,46 @@ use crate::style::secondary_text_style;
 use crate::terminal_hyperlinks::HyperlinkLine;
 use crate::terminal_palette::StdoutColorLevel;
 use crate::terminal_palette::effective_stdout_color_level;
+use crate::terminal_palette::rgb_color;
 use crate::thread_color::thread_color;
 use codex_protocol::ThreadId;
 
 pub(crate) const STATUS_LINE_SEPARATOR: &str = " · ";
 const STATUS_LINE_COLOR_SATURATION_PERCENT: u16 = 85;
 const STATUS_LINE_COLOR_BRIGHTNESS_PERCENT: u16 = 100;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct StatusLineValue {
+    pub(crate) text: String,
+    over_pace: bool,
+}
+
+impl StatusLineValue {
+    pub(crate) fn limit_and_pace(text: String, pace: Option<f64>) -> Self {
+        match pace {
+            Some(pace) => Self {
+                text: format!("{text}({pace:.2}×)"),
+                over_pace: pace > 1.0,
+            },
+            None => text.into(),
+        }
+    }
+}
+
+impl From<String> for StatusLineValue {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            over_pace: false,
+        }
+    }
+}
+
+impl From<&str> for StatusLineValue {
+    fn from(text: &str) -> Self {
+        text.to_owned().into()
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, serde::Deserialize, serde::Serialize)]
 #[cfg_attr(
@@ -68,7 +102,10 @@ impl StatusLineAccent {
             | StatusLineItem::TotalOutputTokens
             | StatusLineItem::ThreadCredits
             | StatusLineItem::EstimatedThreadCost => Self::Usage,
-            StatusLineItem::FiveHourLimit | StatusLineItem::WeeklyLimit => Self::Limit,
+            StatusLineItem::FiveHourLimit
+            | StatusLineItem::WeeklyLimit
+            | StatusLineItem::FiveHourLimitAndPace
+            | StatusLineItem::WeeklyLimitAndPace => Self::Limit,
             StatusLineItem::CodexVersion
             | StatusLineItem::Hostname
             | StatusLineItem::SessionId
@@ -109,14 +146,15 @@ impl StatusLineAccent {
     }
 }
 
-pub(crate) fn status_line_from_segments<I>(
+pub(crate) fn status_line_from_segments<I, V>(
     segments: I,
     use_theme_colors: bool,
     thread_id: Option<ThreadId>,
     pull_request_url: Option<&str>,
 ) -> Option<HyperlinkLine>
 where
-    I: IntoIterator<Item = (StatusLineItem, String)>,
+    I: IntoIterator<Item = (StatusLineItem, V)>,
+    V: Into<StatusLineValue>,
 {
     status_line_from_segments_with_resolver(
         segments,
@@ -127,7 +165,7 @@ where
     )
 }
 
-fn status_line_from_segments_with_resolver<I, F>(
+fn status_line_from_segments_with_resolver<I, V, F>(
     segments: I,
     use_theme_colors: bool,
     thread_id: Option<ThreadId>,
@@ -135,45 +173,55 @@ fn status_line_from_segments_with_resolver<I, F>(
     theme_style_for_accent: F,
 ) -> Option<HyperlinkLine>
 where
-    I: IntoIterator<Item = (StatusLineItem, String)>,
+    I: IntoIterator<Item = (StatusLineItem, V)>,
+    V: Into<StatusLineValue>,
     F: Fn(StatusLineAccent) -> Option<Style>,
 {
     let mut line = HyperlinkLine::default();
-    for (item, mut text) in segments {
+    for (item, value) in segments {
+        let StatusLineValue {
+            mut text,
+            over_pace,
+        } = value.into();
         // Paragraph skips control characters, so they must not enter this single row's link offsets.
         text.retain(|ch| !ch.is_control());
         if !line.line.spans.is_empty() {
             line.line
                 .push_span(STATUS_LINE_SEPARATOR.set_style(secondary_text_style()));
         }
-        let style = if use_theme_colors
-            && matches!(
-                item,
-                StatusLineItem::ThreadName | StatusLineItem::ThreadTitle
-            )
-            && let Some(thread_id) = thread_id
-        {
-            Style::default().fg(thread_color(thread_id))
-        } else if use_theme_colors {
-            let accent = StatusLineAccent::for_item(item);
-            soften_status_line_style(
-                theme_style_for_accent(accent)
-                    .unwrap_or_else(|| Style::default().fg(accent.fallback_color())),
-            )
-        } else {
-            secondary_text_style()
-        };
         let style = if use_theme_colors {
+            let (style, fallback) = if over_pace {
+                (
+                    Style::default().fg(rgb_color((245, 158, 11))),
+                    Color::Yellow,
+                )
+            } else {
+                let accent = StatusLineAccent::for_item(item);
+                let fallback = accent.fallback_color();
+                let style = if matches!(
+                    item,
+                    StatusLineItem::ThreadName | StatusLineItem::ThreadTitle
+                ) && let Some(thread_id) = thread_id
+                {
+                    Style::default().fg(thread_color(thread_id))
+                } else {
+                    soften_status_line_style(
+                        theme_style_for_accent(accent)
+                            .unwrap_or_else(|| Style::default().fg(fallback)),
+                    )
+                };
+                (style, fallback)
+            };
             let foreground = style.fg.unwrap_or(Color::Reset);
             if effective_stdout_color_level() == StdoutColorLevel::Ansi16
                 && matches!(foreground, Color::Rgb(..) | Color::Indexed(16..))
             {
-                style.fg(StatusLineAccent::for_item(item).fallback_color())
+                style.fg(fallback)
             } else {
                 style.fg(readable_color_on(foreground, /*background*/ None))
             }
         } else {
-            style
+            secondary_text_style()
         };
         if item == StatusLineItem::PullRequestNumber {
             line.push_span(Span::styled(text, style.underlined()), pull_request_url);

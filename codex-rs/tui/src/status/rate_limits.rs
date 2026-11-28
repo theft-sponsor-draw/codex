@@ -98,6 +98,24 @@ impl RateLimitWindowDisplay {
             window_minutes: window.window_duration_mins,
         }
     }
+
+    pub(crate) fn usage_pace_at(&self, now_unix: i64) -> Option<f64> {
+        const MIN_PACE_ELAPSED_SECONDS: i64 = 15 * 60;
+
+        let duration_seconds = self.window_minutes?.checked_mul(60)?;
+        let remaining_seconds = self.resets_at_unix?.checked_sub(now_unix)?;
+        let elapsed_seconds = duration_seconds.checked_sub(remaining_seconds)?;
+        if remaining_seconds <= 0
+            || elapsed_seconds < MIN_PACE_ELAPSED_SECONDS
+            || !self.used_percent.is_finite()
+            || self.used_percent < 0.0
+        {
+            return None;
+        }
+
+        let elapsed_fraction = elapsed_seconds as f64 / duration_seconds as f64;
+        Some((self.used_percent / 100.0) / elapsed_fraction)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -466,6 +484,33 @@ mod tests {
             resets_at: Some("soon".to_string()),
             window_minutes: Some(300),
         }
+    }
+
+    #[test]
+    fn status_line_rate_limit_pace_compares_usage_to_elapsed_time() {
+        let window = RateLimitWindowDisplay {
+            resets_at_unix: Some(5 * 60 * 60),
+            ..window(/*used_percent*/ 60.0)
+        };
+
+        assert_eq!(window.usage_pace_at(2 * 60 * 60 + 30 * 60), Some(1.2));
+    }
+
+    #[test]
+    fn status_line_rate_limit_pace_requires_fifteen_minutes_in_a_current_window() {
+        for window_minutes in [5 * 60, 7 * 24 * 60] {
+            let resets_at = window_minutes * 60;
+            let window = RateLimitWindowDisplay {
+                window_minutes: Some(window_minutes),
+                resets_at_unix: Some(resets_at),
+                ..window(/*used_percent*/ 0.0)
+            };
+
+            assert_eq!(window.usage_pace_at(15 * 60 - 1), None);
+            assert_eq!(window.usage_pace_at(15 * 60), Some(0.0));
+            assert_eq!(window.usage_pace_at(resets_at), None);
+        }
+        assert_eq!(window(/*used_percent*/ 60.0).usage_pace_at(15 * 60), None);
     }
 
     #[test]

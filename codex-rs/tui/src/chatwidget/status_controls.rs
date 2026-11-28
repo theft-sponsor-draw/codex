@@ -384,14 +384,14 @@ impl ChatWidget {
         preview_data.thread_id = self.thread_id;
         preview_data.pull_request_url = self.status_line_pull_request_url().map(str::to_owned);
 
-        if self.rate_limit_snapshots_by_limit_id.contains_key("codex") {
+        if self.codex_rate_limit_snapshot().is_some() {
             for item in [
                 StatusSurfacePreviewItem::FiveHourLimit,
                 StatusSurfacePreviewItem::WeeklyLimit,
+                StatusSurfacePreviewItem::FiveHourLimitAndPace,
+                StatusSurfacePreviewItem::WeeklyLimitAndPace,
             ] {
-                if self.status_surface_preview_value_for_item(item).is_none() {
-                    preview_data.suppress_placeholder(item);
-                }
+                preview_data.suppress_placeholder(item);
             }
         }
 
@@ -457,16 +457,6 @@ impl ChatWidget {
             .as_ref()
             .map(|info| info.total_token_usage.clone())
             .unwrap_or_default()
-    }
-
-    pub(super) fn status_line_limit_display(
-        &self,
-        window: Option<&RateLimitWindowDisplay>,
-        label: &str,
-    ) -> Option<String> {
-        let window = window?;
-        let remaining = (100.0f64 - window.used_percent).clamp(0.0f64, 100.0f64);
-        Some(format!("{label} {remaining:.0}% left"))
     }
 
     pub(super) fn status_line_reasoning_effort_label(

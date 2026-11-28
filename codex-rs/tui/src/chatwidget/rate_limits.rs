@@ -18,6 +18,8 @@ pub(super) const RATE_LIMIT_SWITCH_PROMPT_THRESHOLD: i32 = 90;
 pub(super) const RATE_LIMIT_SWITCH_PROMPT_VIEW_ID: &str = "rate-limit-switch-prompt";
 
 const RATE_LIMIT_WARNING_THRESHOLDS: [f64; 4] = [50.0, 75.0, 90.0, 95.0];
+pub(super) const FIVE_HOUR_LIMIT_LABEL: &str = "5h";
+pub(super) const WEEKLY_LIMIT_LABEL: &str = "weekly";
 const PRIMARY_LIMIT_FALLBACK_LABEL: &str = "usage";
 const SECONDARY_LIMIT_FALLBACK_LABEL: &str = "secondary usage";
 
@@ -118,11 +120,11 @@ pub(crate) fn get_limits_duration(windows_minutes: i64) -> Option<String> {
     let windows_minutes = windows_minutes.max(0);
 
     if is_approximate_window(windows_minutes, MINUTES_PER_5_HOURS) {
-        Some("5h".to_string())
+        Some(FIVE_HOUR_LIMIT_LABEL.to_string())
     } else if is_approximate_window(windows_minutes, MINUTES_PER_DAY) {
         Some("daily".to_string())
     } else if is_approximate_window(windows_minutes, MINUTES_PER_WEEK) {
-        Some("weekly".to_string())
+        Some(WEEKLY_LIMIT_LABEL.to_string())
     } else if is_approximate_window(windows_minutes, MINUTES_PER_MONTH) {
         Some("monthly".to_string())
     } else if is_approximate_window(windows_minutes, MINUTES_PER_YEAR) {
@@ -256,6 +258,10 @@ impl ChatWidget {
             self.submit_initial_user_message_if_pending();
             self.maybe_send_next_queued_input();
         }
+    }
+
+    pub(super) fn codex_rate_limit_snapshot(&self) -> Option<&RateLimitSnapshotDisplay> {
+        self.rate_limit_snapshots_by_limit_id.get("codex")
     }
 
     pub(crate) fn on_rate_limit_snapshot(&mut self, snapshot: Option<RateLimitSnapshot>) {
