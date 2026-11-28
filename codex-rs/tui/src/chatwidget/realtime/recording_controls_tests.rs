@@ -71,11 +71,11 @@ async fn voice_composer_preserves_normal_colors_across_microphone_states() {
                 .collect::<Vec<_>>()
                 .join("\n");
             insta::assert_snapshot!(rows, @"
-            0:
-            1:  voice ● listening     f9 mute     /voice stop
-            2:    mic ▁▁▁▁▁▁  codex ▁▁▁▁▁▁
-            3:
-            4: › typed
+            0:  voice ● listening     f9 mute     /voice stop
+            1:    mic ▁▁▁▁▁▁  codex ▁▁▁▁▁▁
+            2:
+            3: › typed
+            4:   GPT-5.6-Sol default · /tmp/project
             ");
         }
         buffer

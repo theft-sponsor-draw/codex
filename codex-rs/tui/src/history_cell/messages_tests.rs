@@ -204,19 +204,13 @@ fn spoken_user_messages_have_a_red_chevron_without_changing_raw_text() {
         .find(|span| span.content == "› ")
         .expect("spoken user marker");
 
-    assert!(
-        spoken
-            .display_lines(/*width*/ 40)
-            .iter()
-            .any(|line| line.to_string() == "› hello from voice")
-    );
+    let spoken_lines = spoken.display_lines(/*width*/ 40);
+    assert_eq!(spoken_lines.len(), 1);
+    assert_eq!(spoken_lines[0].to_string(), "› hello from voice");
     assert_eq!(typed.raw_lines(), vec![Line::from(message)]);
-    assert!(
-        typed
-            .display_lines(/*width*/ 40)
-            .iter()
-            .any(|line| line.to_string() == "›   hello from voice")
-    );
+    let typed_lines = typed.display_lines(/*width*/ 40);
+    assert_eq!(typed_lines.len(), 1);
+    assert_eq!(typed_lines[0].to_string(), "›   hello from voice");
     assert_eq!(marker.style.fg, Some(Color::Red));
     assert!(marker.style.add_modifier.contains(Modifier::BOLD));
     assert_eq!(spoken.raw_lines(), vec![Line::from(message)]);

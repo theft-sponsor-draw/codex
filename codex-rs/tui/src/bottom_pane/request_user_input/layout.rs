@@ -172,17 +172,9 @@ impl RequestUserInputOverlay {
         let footer_lines = footer_pref.min(remaining);
         remaining = remaining.saturating_sub(footer_lines);
 
-        // Prefer spacers before notes, then notes.
-        let mut spacer_after_question = 0;
-        if remaining > 0 {
-            spacer_after_question = 1;
-            remaining = remaining.saturating_sub(1);
-        }
+        let spacer_after_question = u16::from(remaining > notes_pref_height);
         let spacer_after_options = 0;
-        let mut notes_height = notes_pref_height.min(remaining);
-        remaining = remaining.saturating_sub(notes_height);
-
-        notes_height = notes_height.saturating_add(remaining);
+        let notes_height = notes_pref_height.min(remaining - spacer_after_question);
 
         LayoutPlan {
             question_height,
@@ -253,19 +245,13 @@ impl RequestUserInputOverlay {
     ) -> LayoutPlan {
         let required = question_height;
         let mut remaining = available_height.saturating_sub(required);
-        let mut notes_height = notes_pref_height.min(remaining);
+        let notes_height = notes_pref_height.min(remaining);
         remaining = remaining.saturating_sub(notes_height);
 
         let footer_lines = footer_pref.min(remaining);
         remaining = remaining.saturating_sub(footer_lines);
 
-        let mut progress_height = 0;
-        if remaining > 0 {
-            progress_height = 1;
-            remaining = remaining.saturating_sub(1);
-        }
-
-        notes_height = notes_height.saturating_add(remaining);
+        let progress_height = u16::from(remaining > 0);
 
         LayoutPlan {
             question_height,

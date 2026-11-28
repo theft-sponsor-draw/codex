@@ -4,9 +4,8 @@ expression: "snapshots.join(\"\\n\\n\")"
 ---
 default no-op:
 › Ask Codex to do anything
-
+  GPT-6-Astra medium · /tmp/project
 
 default changes model:
-                            ⠈     ⢀     ⠁                 ⠂
-›⠁Ask Codex to do anything         ⠈      ⠁
-       ⢀            ⠠     ⠄         ⠠          ⢀    ⠠     ⡀
+› Ask Codex to do anything  ⠈     ⢀     ⠁                 ⠂
+  GPT-6-Astra medium · /tmp/project

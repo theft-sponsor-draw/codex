@@ -4,9 +4,7 @@ expression: "snapshots.join(\"\\n\\n\")"
 ---
 expires during help: false
 initial:
-                            ⠈     ⢀     ⠁                 ⠂
-›⠁Ask Codex to do anything         ⠈      ⠁
-       ⢀            ⠠     ⠄         ⠠          ⢀    ⠠     ⡀
+› Ask Codex to do anything  ⠈     ⢀     ⠁                 ⠂
   ? for shortcuts                                            100% context left
 shortcut help:
   Keyboard shortcuts  ·  Tab: Keyboard
@@ -28,21 +26,15 @@ shortcut help:
                                 ⇧⌥, / ⇧⌥.     Top / latest
 
   /keymap customize
-
 › Ask Codex to do anything
-
   ? / esc close
 after closing:
-                                        ⠁               ⡀   ⠄           ⠄   ⠄
-› Ask Codex to do anything                                   ⠈
-      ⠠                             ⠠        ⢀ ⢀     ⡀                         ⠄
+› Ask Codex to do anything              ⠁               ⡀   ⠄           ⠄   ⠄
   ? for shortcuts                                            100% context left
 
 expires during help: true
 initial:
-                            ⠈     ⢀     ⠁                 ⠂
-›⠁Ask Codex to do anything         ⠈      ⠁
-       ⢀            ⠠     ⠄         ⠠          ⢀    ⠠     ⡀
+› Ask Codex to do anything  ⠈     ⢀     ⠁                 ⠂
   ? for shortcuts                                            100% context left
 shortcut help:
   Keyboard shortcuts  ·  Tab: Keyboard
@@ -64,12 +56,8 @@ shortcut help:
                                 ⇧⌥, / ⇧⌥.     Top / latest
 
   /keymap customize
-
 › Ask Codex to do anything
-
   ? / esc close
 after closing:
-
 › Ask Codex to do anything
-
   ? for shortcuts                                            100% context left

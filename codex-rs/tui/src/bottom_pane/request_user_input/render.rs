@@ -103,7 +103,11 @@ impl Renderable for RequestUserInputOverlay {
             .saturating_add(footer_height)
             .saturating_add(PROGRESS_ROW_HEIGHT); // progress
         height = height.saturating_add(menu_surface_padding_height() as usize);
-        height.max(MIN_OVERLAY_HEIGHT) as u16
+        if notes_visible {
+            height as u16
+        } else {
+            height.max(MIN_OVERLAY_HEIGHT) as u16
+        }
     }
 
     fn render(&self, area: Rect, buf: &mut Buffer) {

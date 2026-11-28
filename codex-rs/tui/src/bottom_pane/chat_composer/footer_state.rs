@@ -47,6 +47,7 @@ use std::time::Duration;
 pub(super) struct ComposerLayout {
     pub(super) status: Rect,
     pub(super) composer: Rect,
+    pub(super) voice: Rect,
     pub(super) remote_images: Rect,
     pub(super) thumbnails: Rect,
     pub(super) textarea: Rect,

@@ -144,7 +144,6 @@ fn sparkle_matches_the_original_starfield_and_protects_the_placeholder_and_curso
                         && cursor != Some((*x, *y)))
             );
             if width == 80 {
-                assert!(dots(&active).len() > 6);
                 assert!(
                     dots(&active)
                         .iter()

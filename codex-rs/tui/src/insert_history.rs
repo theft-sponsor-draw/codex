@@ -834,7 +834,7 @@ mod tests {
                 ] {
                     let mut backend = VT100Backend::new(width, /*height*/ 1);
                     let (wrapped, _) =
-                        wrap_history_hyperlink_lines(&lines[1..2], usize::from(width), policy);
+                        wrap_history_hyperlink_lines(&lines, usize::from(width), policy);
                     write_history_line(&mut backend, &wrapped[0], usize::from(width))
                         .expect("write spoken prompt");
                     let screen = backend.vt100().screen();
@@ -908,7 +908,7 @@ mod tests {
                 HistoryLineWrapPolicy::Terminal,
             ] {
                 let (rows, _) =
-                    wrap_history_hyperlink_lines(&lines[1..2], /*wrap_width*/ 30, policy);
+                    wrap_history_hyperlink_lines(&lines, /*wrap_width*/ 30, policy);
                 let mut backend = VT100Backend::new(/*width*/ 30, /*height*/ 1);
                 write_history_line(&mut backend, &rows[0], /*wrap_width*/ 30).unwrap();
                 let screen = backend.vt100().screen();

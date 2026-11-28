@@ -5,4 +5,5 @@ expression: "frames.join(\"\\n---\\n\")"
   codex-internal  feat/statusline  Build 1042  128 tests passed  Deploy ready
   ? for shortcuts             Plan mode (⇧tab to cycle) · ⚠ 2 warnings · f2 to view
 ---
+  codex-internal  feat/statusline  Build 1042  128 tests passed  Deploy ready
   ? for shortcuts             Plan mode (⇧tab to cycle) · ⚠ 2 warnings · f2 to view

@@ -8,17 +8,13 @@ before:
   >_ OpenAI Codex (v<VERSION>)
      loading
   Resuming session…
-
 › draft while loading
-
 after:
 
   >_ OpenAI Codex (v<VERSION>)
      loading
 
-
 › draft while loading
-
 ---
 fork lookup fallback:
 before:
@@ -26,17 +22,13 @@ before:
   >_ OpenAI Codex (v<VERSION>)
      loading
   Forking session…
-
 › draft while loading
-
 after:
 
   >_ OpenAI Codex (v<VERSION>)
      loading
 
-
 › draft while loading
-
 ---
 resume picker cancellation:
 before:
@@ -46,9 +38,7 @@ after:
   >_ OpenAI Codex (v<VERSION>)
      loading
 
-
 › Ask Codex to do anything
-
   ? for shortcuts
 ---
 fork picker cancellation:
@@ -59,7 +49,5 @@ after:
   >_ OpenAI Codex (v<VERSION>)
      loading
 
-
 › Ask Codex to do anything
-
   ? for shortcuts

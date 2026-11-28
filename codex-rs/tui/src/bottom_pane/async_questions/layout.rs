@@ -91,9 +91,7 @@ impl AsyncQuestions {
             // Drop padding before input or prompt content in a constrained viewport.
             spacer_before_question = u16::from(remaining >= 2 && self.unanswered_count() > 1);
             spacer_after_question = u16::from(remaining >= 1);
-            notes_height = min_notes + preferred_notes + remaining
-                - spacer_before_question
-                - spacer_after_question;
+            notes_height = min_notes + preferred_notes;
         }
 
         let mut y = area.y;

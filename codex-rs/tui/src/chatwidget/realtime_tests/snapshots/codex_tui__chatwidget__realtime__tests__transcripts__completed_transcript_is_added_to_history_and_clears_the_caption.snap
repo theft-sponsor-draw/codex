@@ -4,5 +4,4 @@ assertion_line: 218
 expression: "rendered.join(\"\\n\")"
 ---
 • Hello there
-
 › Can you hear me?

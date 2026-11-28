@@ -4,8 +4,8 @@ expression: normalize_snapshot_paths(screen)
 ---
 ····································
 ····································
+·····› First prompt            ·····
 ·····› Second prompt           ·····
-·····                          ·····
 ·····                          ·····
 ·····• For the complete        ·····
 ·····  instructions see the    ·····
@@ -14,8 +14,8 @@ expression: normalize_snapshot_paths(screen)
 ·····  s).                     ·····
 ·····                          ·····
 ·····                          ·····
-·····› preserved draft         ·····
 ·····                          ·····
+·····› preserved draft         ·····
 ·····  gpt-test default · /tmp/·····
 ·····  project                 ·····
 ····································

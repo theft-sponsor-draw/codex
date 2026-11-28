@@ -310,22 +310,11 @@ impl HistoryCell for UserHistoryCell {
                     copy_as_prose,
                 )
             };
-        if wrapped_images.is_empty() && wrapped_message.is_empty() {
-            return Vec::new();
-        }
-        let mut lines = vec![HyperlinkLine::new(Line::from("").style(style))];
-        if !wrapped_images.is_empty() {
-            lines.extend(prefix_hyperlink_lines(
-                wrapped_images,
-                "  ".into(),
-                "  ".into(),
-            ));
-            if !wrapped_message.is_empty() {
-                lines.push(HyperlinkLine::new(Line::from("").style(style)));
-            }
+        let mut lines = prefix_hyperlink_lines(wrapped_images, "  ".into(), "  ".into());
+        if !lines.is_empty() && !wrapped_message.is_empty() {
+            lines.push(HyperlinkLine::new(Line::from("").style(style)));
         }
         lines.extend(wrapped_message);
-        lines.push(HyperlinkLine::new(Line::from("").style(style)));
         for source in lines.iter_mut().filter_map(|line| line.source.as_mut()) {
             source.right_reserve = 1;
             source.copy_as_prose |= copy_as_prose;
@@ -351,7 +340,7 @@ impl HistoryCell for UserHistoryCell {
     }
 }
 
-/// Wrap a prompt body before the user-message gutter and background padding are added.
+/// Wrap a prompt body before the user-message gutter is added.
 fn wrap_user_message(
     message: &str,
     text_elements: &[TextElement],

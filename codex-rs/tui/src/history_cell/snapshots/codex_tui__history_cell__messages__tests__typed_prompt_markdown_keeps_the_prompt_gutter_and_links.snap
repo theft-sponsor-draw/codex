@@ -3,7 +3,6 @@ source: tui/src/history_cell/messages_tests.rs
 expression: "snapshots.join(\"\\n\\n\")"
 ---
 width 64
-
 › testing hello example documentation
   (https://example.test/docs)
 
@@ -12,7 +11,6 @@ width 64
   echo '*literal*'
 
 width 20
-
 › testing hello
   example
   documentation

@@ -21,11 +21,13 @@ fullscreen 31×3 draft
 ---
 fullscreen 31×2 draft
   Build ready
-  tab to queue     Vim: Normal
+       Vim: Normal · Plan mode
+  tab to queue message     IDE
 ---
 scrollback 31×4 draft
   Build ready
   tab to queue     Vim: Normal
 ---
 scrollback 31×1 draft
+  Build ready
   tab to queue     Vim: Normal

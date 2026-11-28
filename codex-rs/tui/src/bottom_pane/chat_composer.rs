@@ -14,6 +14,7 @@
 //! search, or blocking view. The app reads clipboard text asynchronously and delivers a normal
 //! paste only while the same thread, draft, and cursor remain eligible. Intervening input or focus
 //! loss cancels the pending paste; a late clipboard result cannot overwrite newer input.
+//! The prompt starts with one text row and grows with the draft.
 //! The live voice strip renders after effort ignition, followed by the Astra sparkle when eligible.
 //! Owned transcripts keep persistent status below the composer and hints on a separate final row.
 //! Shortcut help opens a grouped action list above the composer and can switch to a keyboard.
@@ -4740,6 +4741,7 @@ impl ChatComposer {
         let ComposerLayout {
             status,
             composer: composer_rect,
+            voice,
             remote_images: remote_images_rect,
             thumbnails,
             textarea: textarea_rect,
@@ -5076,7 +5078,7 @@ impl ChatComposer {
             }
         }
         drop(state);
-        self.render_voice_strip(composer_rect, buf);
+        self.render_voice_strip(voice, buf);
         self.render_sparkle(
             composer_rect,
             textarea_rect,
@@ -5523,11 +5525,11 @@ mod tests {
 
         composer.set_text_content("!git".to_string(), Vec::new(), Vec::new());
         composer.move_cursor_to_end();
-        assert_eq!(composer.cursor_pos(area), Some((5, 1)));
+        assert_eq!(composer.cursor_pos(area), Some((5, 0)));
 
         composer.set_text_content("! git".to_string(), Vec::new(), Vec::new());
         composer.move_cursor_to_end();
-        assert_eq!(composer.cursor_pos(area), Some((6, 1)));
+        assert_eq!(composer.cursor_pos(area), Some((6, 0)));
     }
 
     #[test]
@@ -5551,7 +5553,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         composer.render(area, &mut buf);
 
-        let prompt_cell = &buf[(0, 1)];
+        let prompt_cell = &buf[(0, 0)];
         assert_eq!(prompt_cell.symbol(), "!");
         assert_eq!(prompt_cell.style().fg, Some(Color::LightRed));
 
@@ -5573,7 +5575,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         composer.render(area, &mut buf);
 
-        let textarea_row = 1;
+        let textarea_row = 0;
         let row_text = (0..area.width)
             .map(|x| {
                 buf[(x, textarea_row)]
@@ -5643,7 +5645,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         composer.render(area, &mut buf);
 
-        let textarea_row = 1;
+        let textarea_row = 0;
         let mut text = String::new();
         let mut magenta = String::new();
         for x in 0..area.width {
@@ -7955,7 +7957,7 @@ mod tests {
                         let area = Rect::new(0, 0, 40, 5);
                         let mut buf = Buffer::empty(area);
                         composer.render(area, &mut buf);
-                        assert_eq!(buf[(2, 1)].style().fg, Some(Color::Cyan));
+                        assert_eq!(buf[(2, 0)].style().fg, Some(Color::Cyan));
                     }
                 },
             );
@@ -9544,11 +9546,11 @@ mod tests {
         type_chars_humanlike(&mut composer, &['/', 'm', 'o']);
 
         let mut terminal =
-            Terminal::new(TestBackend::new(/*width*/ 60, /*height*/ 3)).expect("create terminal");
+            Terminal::new(TestBackend::new(/*width*/ 60, /*height*/ 2)).expect("create terminal");
         terminal
             .draw(|f| {
                 composer.render(f.area(), f.buffer_mut());
-                assert_eq!(composer.cursor_pos(f.area()), Some((5, 1)));
+                assert_eq!(composer.cursor_pos(f.area()), Some((5, 0)));
             })
             .expect("draw composer");
 

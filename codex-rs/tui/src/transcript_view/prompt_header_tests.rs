@@ -107,7 +107,7 @@ fn pinned_prompt_matches_the_original_prompt_style() {
     ] {
         let width = 30;
         let mut expected = Buffer::empty(Rect::new(
-            /*x*/ 0, /*y*/ 0, width, /*height*/ 3,
+            /*x*/ 0, /*y*/ 0, width, /*height*/ 1,
         ));
         TextLayout::new(prompt.transcript_hyperlink_lines(width), width).render(
             expected.area,
@@ -123,7 +123,7 @@ fn pinned_prompt_matches_the_original_prompt_style() {
 
         assert_eq!(
             &actual.content[..usize::from(width)],
-            &expected.content[usize::from(width)..usize::from(width * 2)]
+            expected.content.as_slice()
         );
         assert_eq!(view.area.y, 1);
     }
@@ -133,7 +133,7 @@ fn pinned_prompt_matches_the_original_prompt_style() {
 fn mouse_selection_preserves_header_reservation_at_turn_boundaries() {
     let cells = vec![
         user("First question"),
-        cell("first answer"),
+        cell("first answer\none\ntwo\nthree\nfour"),
         user("Second question"),
         cell("done 10:16 AM"),
     ];
@@ -215,7 +215,7 @@ fn mouse_selection_preserves_header_reservation_at_turn_boundaries() {
 fn paused_header_reservation_survives_copy_until_scroll_or_resize() {
     let cells = vec![
         user("First question"),
-        cell("first answer"),
+        cell("first answer\none\ntwo\nthree\nfour"),
         user("Second question"),
         cell("done 10:16 AM"),
     ];

@@ -1520,7 +1520,6 @@ fn tool_groups_expand_independently_inside_a_completed_turn() {
     › Check why the service writes a diagnostic to
       stderr each time it starts.
 
-
     ▸ 3 previous messages
 
     • The path is valid.
@@ -1617,7 +1616,6 @@ fn legacy_progress_stays_visible_until_a_final_answer() {
     let active = turn_screen(&mut view, &cells);
     insta::assert_snapshot!(active.trim(), @r"
     › Check the fixture
-
 
     • Intermediate progress
 

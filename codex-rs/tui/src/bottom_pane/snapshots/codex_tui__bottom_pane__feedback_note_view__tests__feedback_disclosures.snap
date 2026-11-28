@@ -7,7 +7,6 @@ external (80 columns)
 ▌
 ▌ Feedback sent to OpenAI can be used to improve ChatGPT. Learn more.
 ▌ You can also save feedback to a ZIP file, which is not sent to OpenAI.
-▌
 ▌ (optional) Write a short description to help us further
 
 ⌃s save ZIP · enter send to OpenAI · esc cancel
@@ -19,7 +18,6 @@ external (40 columns)
 ▌ improve ChatGPT. Learn more.
 ▌ You can also save feedback to a ZIP
 ▌ file, which is not sent to OpenAI.
-▌
 ▌ (optional) Write a short description t
 
 ⌃s save · enter send · esc cancel
@@ -33,7 +31,6 @@ employee (80 columns)
 ▌ avoid sharing tented information under NDA, or privileged, HR-related, or
 ▌ sensitive personal information.
 ▌ You can also save feedback to a ZIP file, which is not sent to OpenAI.
-▌
 ▌ (optional) Write a short description to help us further
 
 ⌃s save ZIP · enter send to OpenAI · esc cancel
@@ -53,7 +50,6 @@ employee (40 columns)
 ▌ information.
 ▌ You can also save feedback to a ZIP
 ▌ file, which is not sent to OpenAI.
-▌
 ▌ (optional) Write a short description t
 
 ⌃s save · enter send · esc cancel
@@ -62,7 +58,6 @@ remote server (80 columns)
 ▌ Tell us more (bug)
 ▌
 ▌ Feedback sent to OpenAI can be used to improve ChatGPT. Learn more.
-▌
 ▌ (optional) Write a short description to help us further
 
 enter send to OpenAI · esc cancel

@@ -1610,8 +1610,8 @@ async fn slash_picker_overlays_history_without_moving_the_transcript_or_composer
         let before =
             crate::custom_terminal::test_support::last_rendered_buffer(&tui.terminal).clone();
 
-        // Suggestions may cover the gap, but not the single-line composer's top padding.
-        let composer_y = cursor.y.saturating_sub(/*rhs*/ 1);
+        // The single-line composer's protected rows start at the cursor row.
+        let composer_y = cursor.y;
         // Changing the token reopens the menu dismissed above.
         app.chat_widget.apply_external_edit("/mo".to_string());
         app.chat_widget.apply_external_edit("/m".to_string());

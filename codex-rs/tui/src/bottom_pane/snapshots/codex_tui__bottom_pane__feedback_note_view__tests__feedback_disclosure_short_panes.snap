@@ -11,12 +11,13 @@ expression: "rendered.join(\"\\n\\n\")"
 ▌ OpenAI can use your feedback for
 ▌ safety purposes and internal model
 ▌ training, as explained in more detail
-▌
+▌ here. Please avoid sharing tented
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save · enter send · esc cancel
 
 40x12 scrolled
+▌ OpenAI can use your feedback for
 ▌ safety purposes and internal model
 ▌ training, as explained in more detail
 ▌ here. Please avoid sharing tented
@@ -25,7 +26,6 @@ pgup/pgdn scroll disclosure
 ▌ information.
 ▌ You can also save feedback to a ZIP
 ▌ file, which is not sent to OpenAI.
-▌
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save · enter send · esc cancel
@@ -39,7 +39,7 @@ pgup/pgdn scroll disclosure
 ▌ OpenAI can use your feedback for
 ▌ safety purposes and internal model
 ▌ training, as explained in more detail
-▌
+▌ here. Please avoid sharing tented
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save · enter send · esc cancel
@@ -49,17 +49,17 @@ pgup/pgdn scroll disclosure
 ▌
 ▌ Feedback sent to OpenAI may be used to improve our models and products
 ▌ By submitting feedback, you agree that OpenAI can use your feedback for safety
-▌
+▌ purposes and internal model training, as explained in more detail here. Please
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save ZIP · enter send to OpenAI · esc cancel
 
 80x8 scrolled
+▌ By submitting feedback, you agree that OpenAI can use your feedback for safety
 ▌ purposes and internal model training, as explained in more detail here. Please
 ▌ avoid sharing tented information under NDA, or privileged, HR-related, or
 ▌ sensitive personal information.
 ▌ You can also save feedback to a ZIP file, which is not sent to OpenAI.
-▌
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save ZIP · enter send to OpenAI · esc cancel
@@ -69,7 +69,7 @@ pgup/pgdn scroll disclosure
 ▌
 ▌ Feedback sent to OpenAI may be used to improve our models and products
 ▌ By submitting feedback, you agree that OpenAI can use your feedback for safety
-▌
+▌ purposes and internal model training, as explained in more detail here. Please
 ▌ A visible note.
 pgup/pgdn scroll disclosure
 ⌃s save ZIP · enter send to OpenAI · esc cancel

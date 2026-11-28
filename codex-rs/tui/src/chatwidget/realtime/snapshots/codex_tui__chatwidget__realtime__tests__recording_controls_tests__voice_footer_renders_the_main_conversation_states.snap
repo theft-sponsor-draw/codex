@@ -6,7 +6,6 @@ connecting:
  voice ◌ connecting                                                 /voice stop
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts
 
@@ -15,7 +14,6 @@ listening:
    mic ▁▁▁▁▁▁  codex ▁▁▁▁▁▁
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts
 
@@ -24,7 +22,6 @@ speaking:
    mic ▁▁▇▇▇▇  codex ▁▁████
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts
 
@@ -33,7 +30,6 @@ muted:
    mic ▁▁▁▁▁▁  codex ▁▁▇▇▇▇
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts
 
@@ -42,7 +38,6 @@ transcript:
    mic ▁▁▄▄▄▄  codex ▁▁▄▄▄▄
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts
 
@@ -51,6 +46,5 @@ interrupted:
    mic ▁▁▄▄▄▄  codex ▁▁▄▄▄▄
 
 › Ask Codex to do anything
-
   status line stays visible
   ? for shortcuts

@@ -502,7 +502,7 @@ async fn jump_top_holds_the_visible_page_until_all_history_arrives() -> Result<(
 }
 
 #[test]
-fn highlighting_reveals_prompt_body_when_only_padding_is_visible() {
+fn highlighting_reveals_a_prompt_above_the_viewport() {
     let mut overlay = transcript_overlay(vec![
         Arc::new(history_cell::new_user_prompt(
             "first prompt".into(),
@@ -514,10 +514,11 @@ fn highlighting_reveals_prompt_body_when_only_padding_is_visible() {
             "tail one".into(),
             "tail two".into(),
             "tail three".into(),
+            "tail four".into(),
         ])),
     ]);
     let area = Rect::new(
-        /*x*/ 0, /*y*/ 0, /*width*/ 120, /*height*/ 10,
+        /*x*/ 0, /*y*/ 0, /*width*/ 120, /*height*/ 8,
     );
     let mut buf = Buffer::empty(area);
     overlay.render(area, &mut buf);

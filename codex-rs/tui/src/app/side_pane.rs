@@ -466,10 +466,16 @@ impl SidePaneLayout {
         let area = self.passive;
         // Keep the live composer's bottom hint row blank on the inactive side.
         let hint_rows = 1;
+        let draft_width = area.width.saturating_sub(/*rhs*/ 2);
         let composer_height = if watch_only {
             0
         } else {
-            area.height.saturating_sub(hint_rows).min(3)
+            companion
+                .display
+                .draft
+                .desired_height(draft_width)
+                .min(2)
+                .min(area.height.saturating_sub(hint_rows))
         };
         let available = area.height - composer_height;
         let footer = FooterLayout::new(
@@ -523,12 +529,11 @@ impl SidePaneLayout {
         frame
             .buffer
             .set_style(composer, crate::style::quiet_workspace_style());
-        let inset = u16::from(composer_height > 1);
         let text_area = Rect::new(
             composer.x.saturating_add(/*rhs*/ 2),
-            composer.y + inset,
-            composer.width.saturating_sub(/*rhs*/ 2),
-            composer_height - inset,
+            composer.y,
+            draft_width,
+            composer_height,
         );
         if !text_area.is_empty() {
             frame.buffer[(composer.x, text_area.y)].set_symbol("›");

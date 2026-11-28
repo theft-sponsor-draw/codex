@@ -11,8 +11,6 @@ expression: rendered
 › 1. Set up security
 
   Press a number to choose · esc to dismiss · type to continue
-
 › Ask Codex to do anything
-
   test-model-a default · /tmp/project
   ? for shortcuts

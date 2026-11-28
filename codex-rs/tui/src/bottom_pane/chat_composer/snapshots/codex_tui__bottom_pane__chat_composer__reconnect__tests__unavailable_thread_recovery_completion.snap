@@ -4,8 +4,8 @@ assertion_line: 217
 expression: terminal.backend()
 ---
 "› /subagents  switch between this session's subagents                           "
-"                                                                                "
 "› /sub                                                                          "
+"                                                                                "
 "                                                                                "
 "                                                                                "
 "                                                                                "

@@ -57,8 +57,7 @@ use unicode_width::UnicodeWidthStr;
 
 const NOTES_PLACEHOLDER: &str = "Add notes";
 const ANSWER_PLACEHOLDER: &str = "Type your answer (optional)";
-// Keep in sync with ChatComposer's minimum composer height.
-const MIN_COMPOSER_HEIGHT: u16 = 3;
+const MAX_COMPOSER_HEIGHT: u16 = 8;
 const SELECT_OPTION_PLACEHOLDER: &str = "Select an option to add notes";
 pub(super) const TIP_SEPARATOR: &str = " | ";
 pub(super) const DESIRED_SPACERS_BETWEEN_SECTIONS: u16 = 2;
@@ -1051,10 +1050,9 @@ impl RequestUserInputOverlay {
 
     /// Compute the preferred notes input height for the current question.
     fn notes_input_height(&self, width: u16) -> u16 {
-        let min_height = MIN_COMPOSER_HEIGHT;
         self.composer
             .desired_height(width.max(1))
-            .clamp(min_height, min_height.saturating_add(5))
+            .min(MAX_COMPOSER_HEIGHT)
     }
 
     fn apply_submission_to_draft(&mut self, text: String, text_elements: Vec<TextElement>) {
@@ -3812,11 +3810,7 @@ mod tests {
 
         Question 1/1 (1 unanswered)
         Share details.
-
         › Type your answer (optional)
-
-
-
         ⌃x enter to submit answer | esc to interrupt
         ");
     }

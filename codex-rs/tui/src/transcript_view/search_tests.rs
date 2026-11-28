@@ -104,7 +104,6 @@ fn search_match_separates_user_prompts_only_while_visible() {
                 .join("\n");
             insta::assert_snapshot!(joined, @r"
             #|› first|
-            #||
             #|› needle second|
             ");
         },

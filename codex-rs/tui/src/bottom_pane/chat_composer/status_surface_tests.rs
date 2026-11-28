@@ -144,7 +144,7 @@ fn status_line_keeps_the_caret_anchored_while_typing() {
         let area = Rect::new(0, 5 - height, 48, height);
         rows.push(composer.cursor_pos_with_options(area, options).unwrap().1);
     }
-    assert_eq!(rows, [1, 1, 1]);
+    assert_eq!(rows, [2, 2, 2]);
 }
 
 #[test]
@@ -357,14 +357,16 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
     .unwrap();
     let mut frames = Vec::new();
     for (fullscreen, cap, expected) in [
-        (true, 4, (0, 0, 1)),
-        (true, 5, (0, 1, 1)),
+        (true, 2, (0, 0, 1)),
+        (true, 3, (0, 1, 1)),
+        (true, 4, (0, 1, 1)),
         (true, 6, (0, 1, 1)),
-        (true, 8, (0, 1, 1)),
+        (true, 7, (4, 1, 1)),
+        (true, 8, (4, 1, 1)),
         (true, 9, (4, 1, 1)),
         (true, 10, (4, 2, 1)),
-        (false, 8, (0, 1, 1)),
-        (false, 9, (4, 1, 1)),
+        (false, 6, (0, 1, 1)),
+        (false, 7, (4, 1, 1)),
     ] {
         let options = ComposerRenderOptions {
             separate_status_line: fullscreen,
@@ -373,7 +375,7 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
             ..Default::default()
         };
         let height = composer.desired_height_with_options(/*width*/ 32, options);
-        assert_eq!(height, 3 + expected.0 + expected.1 + expected.2);
+        assert_eq!(height, 1 + expected.0 + expected.1 + expected.2);
         let area = Rect::new(0, 0, 32, height);
         let layout = composer.layout_with_options(area, options);
         assert_eq!(
@@ -384,7 +386,7 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
             ),
             expected
         );
-        if fullscreen && (cap == 8 || cap == 9) {
+        if fullscreen && (cap == 6 || cap == 7) {
             let (buffer, _) = render_status(&composer, area, options);
             frames.push(format!("height {cap}\n{}", frame(&buffer)));
         }
@@ -396,12 +398,12 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
         ..Default::default()
     };
     composer.popups.active = ActivePopup::File(FileSearchPopup::new());
-    let with_popup = composer.layout_with_options(Rect::new(0, 0, 32, 9), options);
+    let with_popup = composer.layout_with_options(Rect::new(0, 0, 32, 7), options);
     assert!(with_popup.popup.height > 0);
     assert_eq!(with_popup.thumbnails.height, 0);
     composer.popups.active = ActivePopup::None;
     composer.set_status_line(/*status_line*/ None);
-    let hints_only = composer.layout_with_options(Rect::new(0, 0, 32, 8), options);
+    let hints_only = composer.layout_with_options(Rect::new(0, 0, 32, 6), options);
     assert_eq!(
         (
             hints_only.thumbnails.height,
@@ -424,7 +426,7 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
             footer: Some(&search),
             ..Default::default()
         };
-        let area = Rect::new(0, 0, 32, 4);
+        let area = Rect::new(0, 0, 32, 2);
         let layout = composer.layout_with_options(area, options);
         assert_eq!(
             (
@@ -437,7 +439,7 @@ fn thumbnails_fit_after_basic_footer_rows_and_before_extra_status() {
         );
         assert_eq!(
             composer.cursor_pos_with_options(area, options),
-            Some((11, 3))
+            Some((11, 1))
         );
     }
 }
@@ -948,7 +950,7 @@ fn shortcut_help_stays_above_the_prompt_and_bottom_status() {
                 Some((2, prompt_row as u16))
             ),
         );
-        assert_eq!(prompt_row + 3, rows.len() - 1);
+        assert_eq!(prompt_row + 2, rows.len() - 1);
         if let Some(name) = snapshot {
             insta::assert_snapshot!(name, text);
         }
@@ -1009,7 +1011,7 @@ fn shortcut_help_keeps_input_and_close_hint_visible_when_height_is_tiny() {
             if let Some((x, y)) = composer.cursor_pos_with_options(area, options) {
                 assert!(x >= area.x && x < area.right() && y >= area.y && y < area.bottom());
             }
-            if height >= 4 {
+            if height >= 2 {
                 let ComposerLayout {
                     composer: surface,
                     footer,
@@ -1017,7 +1019,7 @@ fn shortcut_help_keeps_input_and_close_hint_visible_when_height_is_tiny() {
                 } = composer.layout_with_options(area, options);
                 assert_eq!(
                     (surface.height, footer.height, footer.bottom()),
-                    (3, 1, area.bottom())
+                    (1, 1, area.bottom())
                 );
                 let last_row = (area.x..area.right())
                     .map(|x| buf[(x, area.bottom() - 1)].symbol())
@@ -1107,7 +1109,7 @@ fn transcript_search_keeps_status_and_query_cursor() {
         footer: Some(&footer),
         ..Default::default()
     };
-    for (height, status_rows, hint_rows) in [(4, 0, 1), (5, 0, 2), (6, 1, 2)] {
+    for (height, status_rows, hint_rows) in [(2, 0, 1), (3, 0, 2), (4, 1, 2)] {
         let area = Rect::new(0, 0, 48, height);
         let layout = composer.layout_with_options(area, options);
         assert_eq!(

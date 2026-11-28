@@ -24,6 +24,8 @@ use crate::app_event::FeedbackDestination;
 use crate::app_event_sender::AppEventSender;
 use crate::key_hint;
 use crate::key_hint::has_ctrl_or_alt;
+use crate::render::Insets;
+use crate::render::RectExt;
 use crate::render::renderable::Renderable;
 use crate::terminal_hyperlinks::mark_underlined_hyperlink;
 use crate::wrapping::RtOptions;
@@ -208,20 +210,7 @@ impl Renderable for FeedbackNoteView {
     }
 
     fn cursor_pos(&self, area: Rect) -> Option<(u16, u16)> {
-        if area.height < 2 || area.width <= 2 {
-            return None;
-        }
-        let input_area = self.input_area(area);
-        let text_area_height = input_area.height.saturating_sub(1);
-        if text_area_height == 0 {
-            return None;
-        }
-        let textarea_rect = Rect {
-            x: area.x.saturating_add(2),
-            y: input_area.y.saturating_add(1),
-            width: area.width.saturating_sub(2),
-            height: text_area_height,
-        };
+        let textarea_rect = self.input_area(area).inset(Insets::tlbr(0, 2, 0, 0));
         let state = *self.textarea_state.borrow();
         self.textarea.cursor_pos_with_state(textarea_rect, state)
     }
@@ -233,18 +222,17 @@ impl Renderable for FeedbackNoteView {
 
         buf.set_style(area, crate::style::user_message_style());
 
-        // Four rows leave room for one intro line; show the disclosure before submission.
-        let intro_content = if area.height == 4 {
-            IntroContent::DisclosureOnly
-        } else {
-            IntroContent::Full
-        };
-        let intro_lines = self.intro_lines(area.width, intro_content);
         let input_area = self.input_area(area);
         let intro_area = Rect {
             height: input_area.y.saturating_sub(area.y),
             ..area
         };
+        let intro_content = if intro_area.height <= 2 {
+            IntroContent::DisclosureOnly
+        } else {
+            IntroContent::Full
+        };
+        let intro_lines = self.intro_lines(area.width, intro_content);
         let (_, placeholder) = feedback_title_and_placeholder(self.category);
         let input_height = input_area.height;
         let max_scroll = intro_lines
@@ -293,29 +281,11 @@ impl Renderable for FeedbackNoteView {
                 );
             }
 
-            let text_area_height = input_area.height.saturating_sub(1);
-            if text_area_height > 0 {
-                if input_area.width > 2 {
-                    let blank_rect = Rect {
-                        x: input_area.x.saturating_add(2),
-                        y: input_area.y,
-                        width: input_area.width.saturating_sub(2),
-                        height: 1,
-                    };
-                    Clear.render(blank_rect, buf);
-                    buf.set_style(blank_rect, crate::style::user_message_style());
-                }
-                let textarea_rect = Rect {
-                    x: input_area.x.saturating_add(2),
-                    y: input_area.y.saturating_add(1),
-                    width: input_area.width.saturating_sub(2),
-                    height: text_area_height,
-                };
-                let mut state = self.textarea_state.borrow_mut();
-                StatefulWidgetRef::render_ref(&(&self.textarea), textarea_rect, buf, &mut state);
-                if self.textarea.text().is_empty() {
-                    Paragraph::new(Line::from(placeholder.dim())).render(textarea_rect, buf);
-                }
+            let textarea_rect = input_area.inset(Insets::tlbr(0, 2, 0, 0));
+            let mut state = self.textarea_state.borrow_mut();
+            StatefulWidgetRef::render_ref(&(&self.textarea), textarea_rect, buf, &mut state);
+            if self.textarea.text().is_empty() {
+                Paragraph::new(Line::from(placeholder.dim())).render(textarea_rect, buf);
             }
         }
 
@@ -383,7 +353,7 @@ impl FeedbackNoteView {
         let footer_height = if area.height > 4 { 2 } else { 1 };
         let input_height = self
             .input_height(area.width)
-            .min(area.height.saturating_sub(footer_height + 1).max(2))
+            .min(area.height.saturating_sub(footer_height + 1).max(1))
             .min(area.height);
         let intro_height = (self.intro_lines(area.width, IntroContent::Full).len() as u16)
             .min(area.height.saturating_sub(input_height + footer_height));
@@ -396,8 +366,7 @@ impl FeedbackNoteView {
 
     fn input_height(&self, width: u16) -> u16 {
         let usable_width = width.saturating_sub(2);
-        let text_height = self.textarea.desired_height(usable_width).clamp(1, 8);
-        text_height.saturating_add(1).min(9)
+        self.textarea.desired_height(usable_width).clamp(1, 8)
     }
 
     fn intro_lines(&self, width: u16, content: IntroContent) -> Vec<Line<'static>> {

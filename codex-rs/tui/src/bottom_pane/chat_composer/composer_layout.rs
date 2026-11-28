@@ -9,8 +9,12 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::layout::Size;
 
+const MIN_INPUT_HEIGHT: u16 = 1;
+const VOICE_SEPARATOR: u16 = 1;
+
 struct ComposerRows {
     input: u16,
+    voice_rows: u16,
     above_input: u16,
     thumbnails: u16,
     footer: FooterRows,
@@ -87,16 +91,9 @@ impl ChatComposer {
         }
     }
 
-    pub(super) fn render_voice_strip(&self, composer_rect: Rect, buf: &mut Buffer) {
-        if let Some(strip) = &self.voice_strip
-            && composer_rect.height >= strip.desired_height(composer_rect.width) + 4
-        {
-            let voice_rect = Rect {
-                y: composer_rect.y.saturating_add(/*rhs*/ 1),
-                height: strip.desired_height(composer_rect.width),
-                ..composer_rect
-            };
-            strip.render(voice_rect, buf);
+    pub(super) fn render_voice_strip(&self, area: Rect, buf: &mut Buffer) {
+        if let Some(strip) = &self.voice_strip {
+            strip.render(area, buf);
         }
     }
 }
@@ -109,6 +106,7 @@ impl ChatComposer {
     ) -> ComposerLayout {
         let ComposerRows {
             above_input,
+            voice_rows,
             thumbnails: thumbnail_height,
             footer,
             ..
@@ -119,15 +117,12 @@ impl ChatComposer {
             height: area.height - status.height,
             ..area
         };
-        let voice_rows = self
-            .voice_strip
-            .as_ref()
-            .map_or(0, |strip| strip.desired_height(area.width) + 1);
+        let min_composer_height = MIN_INPUT_HEIGHT + voice_rows;
         let shortcuts_above = self.shortcuts_above_composer(options);
         let (composer_rect, popup_rect, mut footer_rect) = if shortcuts_above {
             let [shortcuts, composer, footer] = Layout::vertical([
                 Constraint::Max(above_input),
-                Constraint::Min(3 + voice_rows),
+                Constraint::Min(min_composer_height),
                 Constraint::Length(footer_hint_height),
             ])
             .areas(area);
@@ -135,7 +130,7 @@ impl ChatComposer {
         } else if self.popups.active.is_above_composer() {
             // Preserve the draft first, then its footer, and use remaining space for suggestions.
             let [mut composer, mut popup, footer] = Layout::vertical([
-                Constraint::Min(3 + voice_rows),
+                Constraint::Min(min_composer_height),
                 Constraint::Max(above_input),
                 Constraint::Length(footer_hint_height),
             ])
@@ -145,7 +140,7 @@ impl ChatComposer {
             (composer, popup, footer)
         } else {
             let [composer, popup] = Layout::vertical([
-                Constraint::Min(3 + voice_rows),
+                Constraint::Min(min_composer_height),
                 Constraint::Max(footer_hint_height),
             ])
             .areas(area);
@@ -153,11 +148,15 @@ impl ChatComposer {
         };
         footer_rect.y = footer_rect.y.saturating_add(status.height);
         // Keep the draft visible when clipped.
-        let voice_rows = voice_rows * u16::from(composer_rect.height >= voice_rows + 3);
+        let voice_rows = voice_rows * u16::from(composer_rect.height >= min_composer_height);
+        let voice = Rect {
+            height: voice_rows.saturating_sub(VOICE_SEPARATOR),
+            ..composer_rect
+        };
         let mut textarea_rect = composer_rect.inset(Insets::tlbr(
-            /*top*/ 1 + voice_rows,
+            /*top*/ voice_rows,
             LIVE_PREFIX_COLS,
-            /*bottom*/ 1,
+            /*bottom*/ 0,
             /*right*/ 1u16.saturating_add(options.textarea_right_reserve),
         ));
         let remote_images_height = self
@@ -187,6 +186,7 @@ impl ChatComposer {
             thumbnails,
             status,
             composer: composer_rect,
+            voice,
             remote_images: remote_images_rect,
             textarea: textarea_rect,
             popup: popup_rect,
@@ -257,14 +257,16 @@ impl ChatComposer {
             .try_into()
             .unwrap_or(u16::MAX);
         let remote_images_separator = u16::from(remote_images_height > 0);
+        let voice = self
+            .voice_strip
+            .as_ref()
+            .map_or(0, |strip| strip.desired_height(width));
+        let voice_rows = voice + VOICE_SEPARATOR * u16::from(voice > 0);
         let input_height = [
             self.draft.textarea.desired_height(inner_width),
             remote_images_height,
             remote_images_separator,
-            2,
-            self.voice_strip.as_ref().map_or(/*default*/ 0, |strip| {
-                strip.desired_height(width).saturating_add(1)
-            }),
+            voice_rows,
         ]
         .into_iter()
         .fold(0, u16::saturating_add);
@@ -288,7 +290,7 @@ impl ChatComposer {
         // The draft can scroll when another interaction owns the bottom row.
         let mut available = height
             .saturating_sub(input_height)
-            .max(u16::from(editing_hint && height > 3));
+            .max(u16::from(editing_hint && height > MIN_INPUT_HEIGHT));
         // Use the frame's budget so measurement and painting choose the same cap.
         let workspace_height = options
             .separate_status_line
@@ -327,6 +329,7 @@ impl ChatComposer {
         }
         ComposerRows {
             input: input_height,
+            voice_rows,
             above_input,
             thumbnails,
             footer: footer.allocate(available, wanted_status),

@@ -3,9 +3,9 @@ source: tui/src/app/tests/fresh_sparkle_tests.rs
 expression: "snapshots.join(\"\\n\\n\")"
 ---
 untouched:
-                            ⠈     ⢀     ⠁                 ⠂
-›⠁Ask Codex to do anything         ⠈      ⠁
-       ⢀            ⠠     ⠄         ⠠          ⢀    ⠠     ⡀
+› Ask Codex to do anything  ⠈     ⢀     ⠁                 ⠂
+  GPT-6-Astra low · /tmp/project
 
 typed then erased:
 › Ask Codex to do anything
+  GPT-6-Astra low · /tmp/project

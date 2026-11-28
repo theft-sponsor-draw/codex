@@ -65,7 +65,7 @@ use crate::text_formatting::truncate_text;
 const ANSWER_PLACEHOLDER: &str = "Type your answer";
 const OPTIONAL_ANSWER_PLACEHOLDER: &str = "Type your answer (optional)";
 const FOOTER_SEPARATOR: &str = " | ";
-const MIN_COMPOSER_HEIGHT: u16 = 3;
+const MAX_COMPOSER_HEIGHT: u16 = 8;
 const MIN_OVERLAY_HEIGHT: u16 = 8;
 const APPROVAL_FIELD_ID: &str = "__approval";
 const APPROVAL_ACCEPT_ONCE_VALUE: &str = "accept";
@@ -1044,7 +1044,18 @@ impl McpServerElicitationOverlay {
         }
         self.composer
             .desired_height(width.max(1))
-            .clamp(MIN_COMPOSER_HEIGHT, MIN_COMPOSER_HEIGHT.saturating_add(5))
+            .min(MAX_COMPOSER_HEIGHT)
+    }
+
+    fn prompt_and_input_heights(&self, width: u16, available: u16, prompt: usize) -> (u16, u16) {
+        let prompt_height = (prompt as u16).min(available.saturating_sub(1));
+        let available_input = available - prompt_height;
+        let input_height = if self.current_field_is_select() {
+            available_input
+        } else {
+            self.input_height(width).min(available_input)
+        };
+        (prompt_height, input_height)
     }
 
     fn move_field(&mut self, next: bool) {
@@ -1389,7 +1400,11 @@ impl Renderable for McpServerElicitationOverlay {
             .saturating_add(self.input_height(inner_width))
             .saturating_add(self.footer_tip_lines(inner_width).len() as u16)
             .saturating_add(menu_surface_padding_height());
-        height.max(MIN_OVERLAY_HEIGHT)
+        if self.current_field_is_select() {
+            height.max(MIN_OVERLAY_HEIGHT)
+        } else {
+            height
+        }
     }
 
     fn render(&self, area: Rect, buf: &mut Buffer) {
@@ -1410,17 +1425,8 @@ impl Renderable for McpServerElicitationOverlay {
         let footer_height = (footer_lines.len() as u16).min(remaining.saturating_sub(1));
         remaining = remaining.saturating_sub(footer_height);
 
-        let min_input_height = if self.current_field_is_select() {
-            u16::from(remaining > 0)
-        } else {
-            MIN_COMPOSER_HEIGHT.min(remaining)
-        };
-        let mut input_height = min_input_height;
-        remaining = remaining.saturating_sub(input_height);
-
-        let prompt_height = (prompt_lines.len() as u16).min(remaining);
-        remaining = remaining.saturating_sub(prompt_height);
-        input_height = input_height.saturating_add(remaining);
+        let (prompt_height, input_height) =
+            self.prompt_and_input_heights(content_area.width, remaining, prompt_lines.len());
 
         let progress_area = Rect {
             x: content_area.x,
@@ -1480,12 +1486,8 @@ impl Renderable for McpServerElicitationOverlay {
         remaining = remaining.saturating_sub(u16::from(remaining > 0));
         let footer_height = (footer_lines.len() as u16).min(remaining.saturating_sub(1));
         remaining = remaining.saturating_sub(footer_height);
-        let min_input_height = MIN_COMPOSER_HEIGHT.min(remaining);
-        let mut input_height = min_input_height;
-        remaining = remaining.saturating_sub(input_height);
-        let prompt_height = (prompt_lines.len() as u16).min(remaining);
-        remaining = remaining.saturating_sub(prompt_height);
-        input_height = input_height.saturating_add(remaining);
+        let (prompt_height, input_height) =
+            self.prompt_and_input_heights(content_area.width, remaining, prompt_lines.len());
         let input_area = Rect {
             x: content_area.x,
             y: content_area

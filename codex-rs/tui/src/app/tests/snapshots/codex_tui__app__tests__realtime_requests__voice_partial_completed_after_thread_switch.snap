@@ -4,7 +4,6 @@ expression: "normalize_voice_snapshot_directory(&format!(\"Other task:\\n{other_
 ---
 Other task:
 › Ask Codex to do anything
-
   gpt-test default · /tmp/project
   ? for shortcuts
 Restored owner:
@@ -12,7 +11,6 @@ Restored owner:
    mic ▁▁▁▁▁▁  codex ▁▁▁▁▁▁
 
 › Ask Codex to do anything
-
   gpt-test default · /tmp/project
   ? for shortcuts
 
@@ -26,5 +24,4 @@ Restored owner:
   /permissions - choose what Codex is allowed to do
   /model - choose what model and reasoning effort to use
   /review - review any changes and find issues
-
 › spoken partial completed

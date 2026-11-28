@@ -380,7 +380,6 @@ impl ChatComposer {
             || self.voice_strip.is_some()
             || self.popup_active()
             || matches!(self.footer_mode(), FooterMode::ShortcutOverlay(_))
-            || area.height < 3
             || textarea.is_empty()
             || effective_stdout_color_level() != StdoutColorLevel::TrueColor
         {
